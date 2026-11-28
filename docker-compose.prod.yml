@@ -1,0 +1,44 @@
+# Chạy production:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Chi tiết cấu hình ở .docs/deploy.md. Cần các biến trong .env: SHOP_DOMAIN, API_DOMAIN, IMG_DOMAIN, CORS_ORIGINS,
+# VITE_API_URL, MINIO_PUBLIC_URL (đều dạng https://...), mật khẩu/khoá thật.
+services:
+  db:
+    restart: unless-stopped
+    ports: !reset []              # không mở Postgres ra ngoài
+  pgweb:
+    profiles: ["dev"]             # công cụ dev, không chạy trên prod
+    ports: !reset []
+  minio:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:9001:9001"     # console chỉ truy cập qua SSH tunnel
+  api:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      MINIO_SECURE: "false"       # api nói chuyện với minio trong mạng Docker nội bộ (HTTP)
+  web:
+    restart: unless-stopped
+    ports: !reset []
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SHOP_DOMAIN: ${SHOP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      IMG_DOMAIN: ${IMG_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      - web
+      - api
+      - minio
+
+volumes:
+  caddydata:
+  caddyconfig:

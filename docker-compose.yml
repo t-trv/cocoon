@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    # Bản chính thức build từ mã nguồn (minio/Dockerfile) vì MinIO không còn đăng image công khai; dùng cho cả dev và prod
+    build: ./minio
+    image: cocoon-minio:2025-10-15
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-cocoonminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-cocoonminio-secret}
+    ports:
+      - "9000:9000" # S3 API + ảnh công khai
+      - "9001:9001" # web console
+    volumes:
+      - miniodata:/data
+
+  pgweb:
+    image: sosedoff/pgweb
+    env_file: .env
+    environment:
+      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-cocoonminio}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-cocoonminio-secret}
+      MINIO_BUCKET: cocoon
+      MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:9000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000} # địa chỉ API công khai, được nhúng lúc build
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  miniodata:

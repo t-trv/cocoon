@@ -1,0 +1,21 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt) cho 3 tên miền
+{$SHOP_DOMAIN} {
+	encode gzip
+	reverse_proxy web:80
+}
+
+{$API_DOMAIN} {
+	request_body {
+		max_size 6MB # upload ảnh tối đa 5MB
+	}
+	reverse_proxy api:8000
+}
+
+{$IMG_DOMAIN} {
+	# chỉ cho đọc ảnh công khai; không lộ S3 API ghi / console
+	@read method GET HEAD
+	handle @read {
+		reverse_proxy minio:9000
+	}
+	respond 405
+}

@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* Token lấy theo cocoonvietnam.com */
+@theme {
+  --color-cream: #fefbf4;
+  --color-ink: #1f1c17;
+  --color-body: #414548;
+  --color-clay: #d67534;
+  --color-clay-dark: #a9531a;
+  --color-sand: #f2ece1;
+  --font-sans: "Nunito", system-ui, sans-serif;
+  --font-serif: "Vollkorn", Georgia, serif;
+  --font-display: "Barlow Semi Condensed", "Barlow Condensed", sans-serif;
+  --font-marquee: "Barlow Condensed", sans-serif;
+}
+
+body {
+  @apply bg-cream text-body font-sans;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center px-8 py-3 text-lg font-display font-medium uppercase bg-ink text-cream rounded-[4px] hover:bg-clay-dark transition disabled:opacity-50;
+}
+.btn-light {
+  @apply bg-cream text-ink hover:bg-sand;
+}
+.input {
+  @apply w-full border border-ink/20 bg-white px-4 py-3 text-sm outline-none focus:border-clay-dark rounded-[4px];
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 30s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
