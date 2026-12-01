@@ -1,0 +1,28 @@
+# VPS dùng gateway nginx chung (mạng maox-internal): không publish cổng nào, gateway tự chuyển request vào.
+# Dùng:  COMPOSE_FILE=docker-compose.yml:docker-compose.maox.yml  (đặt trong .env)
+# Gateway cần route: / -> cocoon_web:80, /api/ -> cocoon_api:8000, /media/ -> cocoon_minio:9000 (xem deploy/cocoon.maox.conf)
+services:
+  db:
+    container_name: cocoon_pg
+    restart: unless-stopped
+  pgweb:
+    profiles: ["dev"]
+  minio:
+    container_name: cocoon_minio
+    restart: unless-stopped
+    ports: !reset []
+    networks: [default, maox-internal]
+  api:
+    container_name: cocoon_api
+    restart: unless-stopped
+    ports: !reset []
+    networks: [default, maox-internal]
+  web:
+    container_name: cocoon_web
+    restart: unless-stopped
+    ports: !reset []
+    networks: [default, maox-internal]
+
+networks:
+  maox-internal:
+    external: true

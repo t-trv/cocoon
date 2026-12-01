@@ -74,3 +74,12 @@ Lần build đầu mất vài phút vì MinIO được biên dịch từ mã ngu
 - Token đăng nhập (JWT) sống 7 ngày, lưu ở `localStorage`; chưa có thu hồi token.
 - Chỉ thanh toán COD, chưa quản lý tồn kho.
 - Test: `docker compose run --rm api sh -c "pip install -q -r requirements-dev.txt && pytest"` (dùng DB `cocoon_test`, tự tạo).
+
+## 8. Triển khai sau gateway nginx chung (VPS Maox)
+
+Cách đang dùng trên VPS có sẵn gateway `maox_gateway` (mạng `maox-internal`), thay cho Caddy ở mục 1–4:
+
+1. `.env` đặt `COMPOSE_FILE=docker-compose.yml:docker-compose.maox.yml`, `VITE_API_URL=https://<domain>/api`, `MINIO_PUBLIC_URL=https://<domain>/media`, `CORS_ORIGINS=https://<domain>`.
+2. `docker-compose.maox.yml` không publish cổng; `web`, `api`, `minio` nhập mạng `maox-internal` với tên `cocoon_web`, `cocoon_api`, `cocoon_minio`.
+3. Lấy chứng chỉ bằng certbot (webroot), rồi thêm khối trong `deploy/cocoon.maox.conf` vào `nginx/prod.conf` của gateway và `nginx -t && nginx -s reload`.
+4. Image MinIO build sẵn ở máy khác rồi `docker save | docker load` lên VPS để khỏi biên dịch trên máy chủ nhỏ.
