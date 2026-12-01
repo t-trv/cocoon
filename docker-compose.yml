@@ -10,9 +10,9 @@ services:
       retries: 10
 
   minio:
-    # Bản chính thức build từ mã nguồn (minio/Dockerfile) vì MinIO không còn đăng image công khai; dùng cho cả dev và prod
-    build: ./minio
-    image: cocoon-minio:2025-10-15
+    # Image MinIO của Chainguard (không cần build, chạy user không phải root). Miễn phí chỉ có tag latest.
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-cocoonminio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-cocoonminio-secret}
@@ -49,7 +49,7 @@ services:
       db:
         condition: service_healthy
       minio:
-        condition: service_healthy
+        condition: service_started # API tự thử lại tới khi MinIO sẵn sàng (storage.ensure_bucket)
 
   web:
     build:

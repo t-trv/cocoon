@@ -36,9 +36,9 @@ MINIO_PUBLIC_URL=https://img.example.com         # URL ảnh được lưu vào 
 
 ## 3. MinIO
 
-- Image MinIO community không còn được đăng công khai (Docker Hub / quay.io), nên repo **build từ mã nguồn chính thức, ghim phiên bản** trong `minio/Dockerfile` (hiện `RELEASE.2025-10-15T17-29-55Z`, chạy bằng user không phải root, có healthcheck). Dev và prod dùng cùng image này (`cocoon-minio`).
-- Nâng cấp: đổi `MINIO_VERSION` trong `minio/Dockerfile` (xem tag tại https://github.com/minio/minio/tags), rồi `docker compose build minio && docker compose up -d minio`.
-- Bucket `cocoon` và policy đọc công khai được API tạo tự động khi khởi động. Ghi ảnh chỉ qua API (admin đăng nhập); truy cập ẩn danh vào MinIO chỉ được đọc. Đã kiểm tra: PUT ẩn danh trả 403.
+- Dùng image `cgr.dev/chainguard/minio:latest` (Chainguard, kéo về trực tiếp, không cần build, chạy user không phải root). Bản miễn phí chỉ có tag `latest`; nâng cấp bằng `docker compose pull minio && docker compose up -d minio`. Image Docker Hub / quay.io chính thức của MinIO không còn được đăng công khai.
+- Volume dữ liệu thuộc user 65532 của image. Nếu volume cũ thuộc user khác: `docker run --rm -v <tên_volume>:/data alpine chown -R 65532:65532 /data`.
+- Bucket `cocoon` và policy đọc công khai được API tạo tự động khi khởi động. Ghi ảnh chỉ qua API (admin đăng nhập); truy cập ẩn danh vào MinIO chỉ được đọc (PUT ẩn danh trả 403).
 - Dùng S3 ngoài (R2, AWS S3...) thay cho MinIO: bỏ service `minio`, đặt `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_SECURE=true` cho API.
 
 ## 4. Khởi chạy lần đầu
@@ -51,7 +51,7 @@ docker compose exec api python seed.py          # tuỳ chọn: dữ liệu mẫ
 docker compose run --rm api python create_user.py <email> <mat_khau> "<Tên>" admin
 ```
 
-Lần build đầu mất vài phút vì MinIO được biên dịch từ mã nguồn. Migration (`alembic upgrade head`) chạy tự động khi container `api` khởi động. Nên đặt alias `docker compose -f docker-compose.yml -f docker-compose.prod.yml` thành biến shell hoặc dùng `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` trong `.env`.
+Migration (`alembic upgrade head`) chạy tự động khi container `api` khởi động. Nên đặt alias `docker compose -f docker-compose.yml -f docker-compose.prod.yml` thành biến shell hoặc dùng `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` trong `.env`.
 
 **Lưu ý seed**: dữ liệu mẫu là nội dung minh hoạ. Đừng seed trên site thật nếu đã có nội dung riêng, và đừng dùng các tài khoản trong `.docs/test-accounts.md`.
 
@@ -82,4 +82,3 @@ Cách đang dùng trên VPS có sẵn gateway `maox_gateway` (mạng `maox-inter
 1. `.env` đặt `COMPOSE_FILE=docker-compose.yml:docker-compose.maox.yml`, `VITE_API_URL=https://<domain>/api`, `MINIO_PUBLIC_URL=https://<domain>/media`, `CORS_ORIGINS=https://<domain>`.
 2. `docker-compose.maox.yml` không publish cổng; `web`, `api`, `minio` nhập mạng `maox-internal` với tên `cocoon_web`, `cocoon_api`, `cocoon_minio`.
 3. Lấy chứng chỉ bằng certbot (webroot), rồi thêm khối trong `deploy/cocoon.maox.conf` vào `nginx/prod.conf` của gateway và `nginx -t && nginx -s reload`.
-4. Image MinIO build sẵn ở máy khác rồi `docker save | docker load` lên VPS để khỏi biên dịch trên máy chủ nhỏ.
