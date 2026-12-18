@@ -27,7 +27,7 @@ def create_order(data: OrderIn, user: User = Depends(current_user), db: Session 
     fee = 0 if subtotal >= settings.free_ship_from else settings.ship_fee
     order = Order(
         user_id=user.id, full_name=data.full_name, phone=data.phone, address=data.address,
-        note=data.note, subtotal=subtotal, shipping_fee=fee, total=subtotal + fee, items=items,
+        note=data.note, payment_method=data.payment_method, subtotal=subtotal, shipping_fee=fee, total=subtotal + fee, items=items,
     )
     db.add(order)
     db.commit()

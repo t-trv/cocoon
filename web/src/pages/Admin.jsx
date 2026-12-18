@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, vnd } from "../api";
-import { STATUS } from "./Orders";
+import { STATUS, PAYMENT } from "./Orders";
 import Markdown, { parseMarkdown } from "../components/Markdown";
 
 const TABS = { orders: "Đơn hàng", products: "Sản phẩm", promos: "Khuyến mãi", posts: "Bài viết", subscribers: "Nhận tin", report: "Báo cáo" };
@@ -88,7 +88,7 @@ function Orders() {
             <div className="text-ink/60">{o.address}</div>
             <ul className="mt-2 text-ink/80">{o.items.map((i, k) => <li key={k}>{i.name} ×{i.quantity}</li>)}</ul>
             <div className="mt-3 flex items-center justify-between gap-3">
-              <b>{vnd(o.total)}</b>
+              <span><b>{vnd(o.total)}</b> <span className="text-ink/60">· {PAYMENT[o.payment_method]}</span></span>
               {o.status === "pending" && (
                 <div className="space-x-4">
                   <button className="underline" onClick={() => act(o.id, "approve")}>Duyệt</button>

@@ -1,9 +1,13 @@
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { BANK, vietQRPayload } from "../vietqr";
 import { Link, useLocation } from "react-router-dom";
 import { api, vnd } from "../api";
 import { useFetch } from "../hooks";
 
 export const STATUS = { pending: "Chờ duyệt", approved: "Đã duyệt", cancelled: "Đã huỷ" };
+export const PAYMENT = { cod: "Thanh toán khi nhận hàng", qr: "Thanh toán bằng mã QR" };
+export const orderCode = (id) => `COCOON${String(id).padStart(6, "0")}`;
 const STEPS = ["Đã đặt", "Đã duyệt"];
 
 function Progress({ status }) {
@@ -18,6 +22,21 @@ function Progress({ status }) {
           {i < STEPS.length - 1 && <span className="w-6 h-px bg-ink/20" />}
         </span>
       ))}
+    </div>
+  );
+}
+
+function PayQR({ order }) {
+  const code = orderCode(order.id);
+  return (
+    <div className="mt-4 flex flex-col sm:flex-row items-center gap-4 bg-sand p-4">
+      <div className="bg-white p-3"><QRCodeSVG value={vietQRPayload(order.total, code)} size={160} /></div>
+      <div className="text-center sm:text-left">
+        <div className="font-medium">Quét mã QR để thanh toán</div>
+        <div className="text-ink/70">{BANK.name} · STK <b>{BANK.account}</b></div>
+        <div className="text-ink/70">Số tiền: <b>{vnd(order.total)}</b></div>
+        <div className="text-ink/70">Nội dung: <b>{code}</b></div>
+      </div>
     </div>
   );
 }
@@ -40,7 +59,7 @@ export default function Orders() {
       <h1 className="font-serif text-4xl mb-6">Đơn hàng của tôi</h1>
       {state?.placed && (
         <div className="bg-sand p-4 mb-6 text-sm">
-          <b>Đặt hàng thành công!</b> Đơn #{state.placed} đang chờ duyệt. Bạn thanh toán khi nhận hàng.
+          <b>Đặt hàng thành công!</b> Đơn #{state.placed} đang chờ duyệt.{state.method === "qr" ? " Vui lòng quét mã QR bên dưới để thanh toán." : " Bạn thanh toán khi nhận hàng."}
         </div>
       )}
       {orders && !orders.length && (
@@ -64,7 +83,9 @@ export default function Orders() {
           <div className="mt-4 pt-3 border-t border-ink/10 text-ink/70">
             <div>Giao tới: {o.full_name} · {o.phone}</div>
             <div>{o.address}</div>
+            <div>{PAYMENT[o.payment_method]}</div>
           </div>
+          {o.payment_method === "qr" && o.status !== "cancelled" && <PayQR order={o} />}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="text-ink/60">Phí giao hàng: {o.shipping_fee ? vnd(o.shipping_fee) : "Miễn phí"}</div>
             <div>Tổng: <b>{vnd(o.total)}</b></div>

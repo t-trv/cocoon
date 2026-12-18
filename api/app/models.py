@@ -99,6 +99,7 @@ class Order(Base):
     subtotal: Mapped[int] = mapped_column(Integer)
     shipping_fee: Mapped[int] = mapped_column(Integer)
     total: Mapped[int] = mapped_column(Integer)
+    payment_method: Mapped[str] = mapped_column(String(10), default="cod")  # cod|qr
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|approved|cancelled
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 

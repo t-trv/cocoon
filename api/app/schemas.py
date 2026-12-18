@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -156,6 +156,7 @@ class OrderIn(BaseModel):
     phone: str = Field(min_length=8, max_length=20)
     address: str = Field(min_length=5, max_length=500)
     note: str = Field(default="", max_length=500)
+    payment_method: Literal["cod", "qr"] = "cod"
     items: list[OrderItemIn] = Field(min_length=1)
 
 
@@ -177,6 +178,7 @@ class OrderOut(ORM):
     subtotal: int
     shipping_fee: int
     total: int
+    payment_method: str
     status: str
     created_at: datetime
     items: list[OrderItemOut]

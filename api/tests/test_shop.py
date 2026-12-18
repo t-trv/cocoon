@@ -51,6 +51,13 @@ def test_order_uses_server_price_and_shipping(client, user_h, make_product):
     assert (o["subtotal"], o["shipping_fee"]) == (320_000, 0)  # giá sau giảm, miễn ship
 
 
+def test_order_payment_method(client, user_h, make_product):
+    p = make_product(price=100_000)
+    assert client.post("/orders", headers=user_h, json=order_body(p.id)).json()["payment_method"] == "cod"
+    assert client.post("/orders", headers=user_h, json={**order_body(p.id), "payment_method": "qr"}).json()["payment_method"] == "qr"
+    assert client.post("/orders", headers=user_h, json={**order_body(p.id), "payment_method": "momo"}).status_code == 422
+
+
 def test_order_rejects_inactive_product_and_bad_quantity(client, user_h, make_product):
     off = make_product("off", active=False)
     assert client.post("/orders", headers=user_h, json=order_body(off.id)).status_code == 400

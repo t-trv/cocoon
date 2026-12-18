@@ -4,10 +4,12 @@ import { api, vnd } from "../api";
 import { useStore } from "../store";
 import { totals } from "./Cart";
 
+const PAYMENTS = [["cod", "Thanh toán khi nhận hàng (COD)"], ["qr", "Thanh toán bằng mã QR"]];
+
 export default function Checkout() {
   const { user, cart, clearCart } = useStore();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ full_name: user.full_name, phone: "", address: "", note: "" });
+  const [form, setForm] = useState({ full_name: user.full_name, phone: "", address: "", note: "", payment_method: "cod" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const { subtotal, ship, total } = totals(cart);
@@ -22,7 +24,7 @@ export default function Checkout() {
     try {
       const order = await api("/orders", { method: "POST", body: { ...form, items: cart.map((i) => ({ product_id: i.product.id, quantity: i.quantity })) } });
       clearCart();
-      navigate("/don-hang", { state: { placed: order.id } });
+      navigate("/don-hang", { state: { placed: order.id, method: order.payment_method } });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -40,7 +42,12 @@ export default function Checkout() {
           <input required minLength={5} className="input" placeholder="Địa chỉ nhận hàng" value={form.address} onChange={set("address")} />
           <textarea className="input" rows={3} placeholder="Ghi chú (không bắt buộc)" value={form.note} onChange={set("note")} />
           <h2 className="font-serif text-xl pt-2">Phương thức thanh toán</h2>
-          <label className="flex items-center gap-3 border border-ink/30 p-4 text-sm"><input type="radio" checked readOnly /> Thanh toán khi nhận hàng (COD)</label>
+          {PAYMENTS.map(([value, label]) => (
+            <label key={value} className={`flex items-center gap-3 border p-4 text-sm cursor-pointer ${form.payment_method === value ? "border-ink" : "border-ink/30"}`}>
+              <input type="radio" name="payment_method" value={value} checked={form.payment_method === value} onChange={set("payment_method")} /> {label}
+            </label>
+          ))}
+          {form.payment_method === "qr" && <p className="text-xs text-ink/60">Mã QR thanh toán sẽ hiển thị sau khi bạn đặt hàng.</p>}
           {error && <p className="text-sm text-red-700">{error}</p>}
           <button disabled={busy} className="btn w-full">{busy ? "Đang đặt hàng..." : `Đặt hàng — ${vnd(total)}`}</button>
         </form>

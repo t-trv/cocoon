@@ -174,11 +174,11 @@ def export_orders(status: str | None = None, db: Session = Depends(get_db)):
     wb = Workbook()
     ws = wb.active
     ws.title = "Đơn hàng"
-    ws.append(["Mã đơn", "Ngày tạo", "Khách hàng", "SĐT", "Địa chỉ", "Sản phẩm", "Tạm tính", "Phí ship", "Tổng", "Trạng thái"])
+    ws.append(["Mã đơn", "Ngày tạo", "Khách hàng", "SĐT", "Địa chỉ", "Sản phẩm", "Tạm tính", "Phí ship", "Tổng", "Thanh toán", "Trạng thái"])
     for o in _orders(db, status):
         lines = "; ".join(f"{i.name} x{i.quantity}" for i in o.items)
         ws.append([o.id, o.created_at.strftime("%Y-%m-%d %H:%M"), o.full_name, o.phone, o.address,
-                   lines, o.subtotal, o.shipping_fee, o.total, o.status])
+                   lines, o.subtotal, o.shipping_fee, o.total, o.payment_method, o.status])
     buf = BytesIO()
     wb.save(buf)
     buf.seek(0)
